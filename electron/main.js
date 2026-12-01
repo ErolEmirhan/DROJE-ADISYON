@@ -926,6 +926,26 @@ async function saveCategoryToFirebase(category) {
 }
 
 // Firebase'e ürün kaydetme fonksiyonu
+// Ürün bazlı seçenekler (Ayarlar > Ürün Yönetimi): porsiyon seçimi + serbest seçenekler (Soğanlı/Soğansız vb.)
+function normalizeOptionChoices(v) {
+  let arr = [];
+  if (Array.isArray(v)) arr = v;
+  else if (typeof v === 'string') arr = v.split(',');
+  const out = [];
+  arr.forEach(x => {
+    const t = String(x == null ? '' : x).trim();
+    if (t && !out.includes(t)) out.push(t);
+  });
+  return out.slice(0, 12);
+}
+function productOptionPatchFromSource(src) {
+  const patch = {};
+  if (!src) return patch;
+  if (src.portion_enabled !== undefined && src.portion_enabled !== null) patch.portion_enabled = !!src.portion_enabled;
+  if (src.option_choices !== undefined && src.option_choices !== null) patch.option_choices = normalizeOptionChoices(src.option_choices);
+  return patch;
+}
+
 async function saveProductToFirebase(product) {
   if (!firestore || !firebaseCollection || !firebaseDoc || !firebaseSetDoc) {
     return;
@@ -942,7 +962,9 @@ async function saveProductToFirebase(product) {
       unit: product.unit || null,
       order_index: product.order_index !== undefined && product.order_index !== null ? product.order_index : 0,
       yemeksepeti_price: product.yemeksepeti_price !== undefined ? parseFloat(product.yemeksepeti_price) : null,
-      trendyolgo_price: product.trendyolgo_price !== undefined ? parseFloat(product.trendyolgo_price) : null
+      trendyolgo_price: product.trendyolgo_price !== undefined ? parseFloat(product.trendyolgo_price) : null,
+      portion_enabled: !!product.portion_enabled,
+      option_choices: normalizeOptionChoices(product.option_choices)
     }, { merge: true });
     console.log(`✅ Ürün Firebase'e kaydedildi: ${product.name} (ID: ${product.id}, Fiyat: ${parseFloat(product.price) || 0})`);
   } catch (error) {
@@ -1302,7 +1324,8 @@ async function syncProductsFromFirebase() {
           unit: firebaseProduct.unit || null,
           order_index: firebaseOrderIndex !== null ? firebaseOrderIndex : (existing.order_index ?? 0),
           yemeksepeti_price: firebaseProduct.yemeksepeti_price !== undefined && firebaseProduct.yemeksepeti_price !== null ? parseFloat(firebaseProduct.yemeksepeti_price) : undefined,
-          trendyolgo_price: firebaseProduct.trendyolgo_price !== undefined && firebaseProduct.trendyolgo_price !== null ? parseFloat(firebaseProduct.trendyolgo_price) : undefined
+          trendyolgo_price: firebaseProduct.trendyolgo_price !== undefined && firebaseProduct.trendyolgo_price !== null ? parseFloat(firebaseProduct.trendyolgo_price) : undefined,
+          ...productOptionPatchFromSource(firebaseProduct)
         };
         updatedCount++;
       } else {
@@ -1315,7 +1338,8 @@ async function syncProductsFromFirebase() {
           unit: firebaseProduct.unit || null,
           order_index: firebaseOrderIndex !== null ? firebaseOrderIndex : getNextProductOrderIndex(categoryIdParsed),
           yemeksepeti_price: firebaseProduct.yemeksepeti_price !== undefined && firebaseProduct.yemeksepeti_price !== null ? parseFloat(firebaseProduct.yemeksepeti_price) : undefined,
-          trendyolgo_price: firebaseProduct.trendyolgo_price !== undefined && firebaseProduct.trendyolgo_price !== null ? parseFloat(firebaseProduct.trendyolgo_price) : undefined
+          trendyolgo_price: firebaseProduct.trendyolgo_price !== undefined && firebaseProduct.trendyolgo_price !== null ? parseFloat(firebaseProduct.trendyolgo_price) : undefined,
+          ...productOptionPatchFromSource(firebaseProduct)
         });
         addedCount++;
       }
@@ -1658,8 +1682,11 @@ function setupProductsRealtimeListener() {
               image: firebaseProduct.image || null,
               unit: firebaseProduct.unit || null,
               order_index: firebaseOrderIndex !== null ? firebaseOrderIndex : (oldProduct.order_index ?? 0),
+              ...productOptionPatchFromSource(firebaseProduct)
             };
-            const hasRealChange = oldProduct.name !== productData.name ||
+            const hasRealChange = !!oldProduct.portion_enabled !== !!productData.portion_enabled ||
+                                 JSON.stringify(oldProduct.option_choices || []) !== JSON.stringify(productData.option_choices || []) ||
+                                 oldProduct.name !== productData.name ||
                                  oldProduct.category_id !== productData.category_id ||
                                  oldProduct.price !== productData.price ||
                                  oldProduct.image !== productData.image ||
@@ -1680,6 +1707,7 @@ function setupProductsRealtimeListener() {
               image: firebaseProduct.image || null,
               unit: firebaseProduct.unit || null,
               order_index: firebaseOrderIndex !== null ? firebaseOrderIndex : getNextProductOrderIndex(categoryIdParsed),
+              ...productOptionPatchFromSource(firebaseProduct)
             };
             db.products.push(productData);
             console.log(`➕ Yeni ürün eklendi: ${productData.name} (ID: ${productId})`);
@@ -4034,6 +4062,8 @@ ipcMain.handle('create-product', (event, productData) => {
     price: parseFloat(price),
     image: image || null,
     order_index: getNextProductOrderIndex(categoryIdNum),
+    portion_enabled: !!productData.portion_enabled,
+    option_choices: normalizeOptionChoices(productData.option_choices),
   };
   
   db.products.push(newProduct);
@@ -4121,7 +4151,9 @@ ipcMain.handle('update-product', async (event, productData) => {
     image: image || null,
     order_index: orderIndex,
     yemeksepeti_price: updatedYemeksepetiPrice,
-    trendyolgo_price: updatedTrendyolgoPrice
+    trendyolgo_price: updatedTrendyolgoPrice,
+    // Gönderilmediyse mevcut porsiyon/seçenek ayarı korunur
+    ...productOptionPatchFromSource(productData)
   };
   
   saveDatabase();
@@ -9540,13 +9572,13 @@ function generateMobileHTML(serverURL) {
     <div style="background: white; border-radius: 24px; width: 100%; max-width: 420px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 70px rgba(0,0,0,0.4); animation: slideUp 0.3s ease;">
       <div style="background: linear-gradient(135deg, ${primary} 0%, ${primaryLight} 100%); color: white; padding: 24px;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h2 style="margin: 0; font-size: 22px; font-weight: 900;">Soğan Seçimi</h2>
+          <h2 id="onionModalTitle" style="margin: 0; font-size: 22px; font-weight: 900;">Soğan Seçimi</h2>
           <button onclick="hideOnionModal()" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.3)';" onmouseout="this.style.background='rgba(255,255,255,0.2)';">×</button>
         </div>
       </div>
       <div style="padding: 24px;">
         <p style="margin: 0 0 20px 0; font-size: 15px; color: #6b7280; font-weight: 600; text-align: center;" id="onionProductName"></p>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div id="onionOptionsList" style="display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto;">
           <button onclick="selectOnionOption('Soğanlı')" class="onion-option" style="padding: 18px 24px; background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%); border: 2px solid #e5e7eb; border-radius: 16px; font-size: 17px; font-weight: 700; color: #1f2937; cursor: pointer; transition: all 0.3s; text-align: center; display: flex; align-items: center; justify-content: center; gap: 12px;" onmouseover="this.style.background='linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)'; this.style.borderColor='${primary}'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 20px ${primary}40';" onmouseout="this.style.background='linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%)'; this.style.borderColor='#e5e7eb'; this.style.transform='translateY(0)'; this.style.boxShadow='none';">
             <span style="font-size: 24px;">🧅</span>
             <span>Soğanlı</span>
@@ -11459,9 +11491,35 @@ function generateMobileHTML(serverURL) {
     // Soğan Seçici Modal Fonksiyonları (Yaka's Grill için)
     let pendingOnionProduct = null;
     
-    function showOnionModal(productId, name, price) {
-      pendingOnionProduct = { id: productId, name: name, price: price };
-      document.getElementById('onionProductName').textContent = name;
+    let __defaultOnionOptionsHTML = null;
+    function getProductOptionChoices(productId) {
+      const p = products.find(x => x.id === productId);
+      return (p && Array.isArray(p.option_choices)) ? p.option_choices.filter(Boolean) : [];
+    }
+    function showOnionModal(productId, name, price, portion) {
+      pendingOnionProduct = { id: productId, name: name, price: price, portion: portion || null };
+      document.getElementById('onionProductName').textContent = portion ? (name + ' • ' + String(portion).replace('.', ',') + ' Porsiyon') : name;
+      const list = document.getElementById('onionOptionsList');
+      const titleEl = document.getElementById('onionModalTitle');
+      if (list && __defaultOnionOptionsHTML === null) __defaultOnionOptionsHTML = list.innerHTML;
+      const choices = getProductOptionChoices(productId);
+      if (list) {
+        if (choices.length) {
+          list.innerHTML = '';
+          choices.forEach(function (opt) {
+            const b = document.createElement('button');
+            b.className = 'onion-option';
+            b.style.cssText = 'padding: 18px 24px; background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%); border: 2px solid #e5e7eb; border-radius: 16px; font-size: 17px; font-weight: 700; color: #1f2937; cursor: pointer; text-align: center;';
+            b.textContent = opt;
+            b.onclick = function () { selectOnionOption(opt); };
+            list.appendChild(b);
+          });
+          if (titleEl) titleEl.textContent = 'Seçim';
+        } else {
+          list.innerHTML = __defaultOnionOptionsHTML;
+          if (titleEl) titleEl.textContent = 'Soğan Seçimi';
+        }
+      }
       document.getElementById('onionModal').style.display = 'flex';
     }
     
@@ -11490,18 +11548,21 @@ function generateMobileHTML(serverURL) {
         }
       }
       
-      // Sepete ekle (soğan bilgisi ile)
-      const existing = cart.find(item => item.id === pendingOnionProduct.id && item.onionOption === option);
+      // Sepete ekle (seçenek + varsa porsiyon bilgisi ile)
+      const selPortion = pendingOnionProduct.portion || null;
+      const existing = cart.find(item => item.id === pendingOnionProduct.id && item.onionOption === option && (item.portion || null) === selPortion);
       if (existing) {
         existing.quantity++;
       } else {
-        cart.push({ 
+        const newItem = { 
           id: pendingOnionProduct.id, 
           name: pendingOnionProduct.name, 
-          price: pendingOnionProduct.price,
-          onionOption: option, // Soğan seçeneği
+          price: selPortion ? pendingOnionProduct.price * selPortion : pendingOnionProduct.price,
+          onionOption: option, // Seçenek (Soğanlı/Soğansız vb.)
           quantity: 1 
-        });
+        };
+        if (selPortion) { newItem.portion = selPortion; newItem.originalPrice = pendingOnionProduct.price; }
+        cart.push(newItem);
       }
       
       updateCart();
@@ -11557,6 +11618,14 @@ function generateMobileHTML(serverURL) {
         }
       }
       
+      // Üründe ayrıca seçenek tanımlıysa (Soğanlı/Soğansız vb.) şimdi onu sor
+      if (getProductOptionChoices(pendingPortionProduct.id).length) {
+        const pp = pendingPortionProduct;
+        hidePortionModal();
+        showOnionModal(pp.id, pp.name, pp.price, portion);
+        return;
+      }
+
       // Porsiyona göre fiyat hesapla
       const calculatedPrice = pendingPortionProduct.price * portion;
       
@@ -11749,6 +11818,18 @@ function generateMobileHTML(serverURL) {
     }
 
     function addToCart(productId, name, price) {
+      // Ayarlar > Ürün Yönetimi'nden ürüne tanımlanan porsiyon / seçenek akışı (tüm işletmeler)
+      {
+        const __p = products.find(p => p.id === productId);
+        if (__p && __p.portion_enabled && document.getElementById('portionModal')) {
+          showPortionModal(productId, name, price);
+          return;
+        }
+        if (__p && Array.isArray(__p.option_choices) && __p.option_choices.length && document.getElementById('onionModal')) {
+          showOnionModal(productId, name, price);
+          return;
+        }
+      }
       // Yaka's Grill için özel kategoriler kontrolü
       if (isYakasGrillMode) {
         const product = products.find(p => p.id === productId);
@@ -11831,13 +11912,13 @@ function generateMobileHTML(serverURL) {
       } else {
         itemsDiv.innerHTML = cart.map((item, index) => {
           // Yaka's Grill için porsiyon bilgisi varsa göster
-          const portionInfo = (isYakasGrillMode && item.portion) ? '<div style="color: ' + themePrimary + '; font-size: 12px; font-weight: 700; margin-top: 2px;">' + item.portion + ' Porsiyon</div>' : '';
+          const portionInfo = (item.portion) ? '<div style="color: ' + themePrimary + '; font-size: 12px; font-weight: 700; margin-top: 2px;">' + item.portion + ' Porsiyon</div>' : '';
           // Yaka's Grill için soğan bilgisi varsa göster
-          const onionInfo = (isYakasGrillMode && item.onionOption) ? '<div style="color: ' + themePrimary + '; font-size: 12px; font-weight: 700; margin-top: 2px;">' + item.onionOption + '</div>' : '';
+          const onionInfo = (item.onionOption) ? '<div style="color: ' + themePrimary + '; font-size: 12px; font-weight: 700; margin-top: 2px;">' + item.onionOption + '</div>' : '';
           const donerInfo = (isGeceDonercisiMode && item.donerOptionsText) ? '<div style="color: ' + themePrimary + '; font-size: 12px; font-weight: 700; margin-top: 2px;">' + item.donerOptionsText + '</div>' : '';
           // Ürün notu varsa göster
           const noteInfo = item.extraNote ? '<div style="margin-top: 4px; padding: 4px 8px; background: #fef3c7; border-left: 2px solid #f59e0b; border-radius: 4px;"><div style="font-size: 11px; font-weight: 700; color: #92400e;">📝 ' + item.extraNote + '</div></div>' : '';
-          const itemKey = item.portion ? item.id + '_' + item.portion : (item.onionOption ? item.id + '_' + item.onionOption : (item.donerKey ? item.id + '_' + item.donerKey : item.id));
+          const itemKey = item.id + '_' + (item.portion || '') + '_' + (item.onionOption || '') + '_' + (item.donerKey || '');
           return '<div class="cart-item" data-item-key="' + itemKey + '">' +
             '<div style="flex: 1;">' +
               '<div style="font-weight: 700; font-size: 15px; color: #1f2937; margin-bottom: 4px;">' + item.name + '</div>' +
@@ -12577,8 +12658,16 @@ function startAPIServer() {
             unit: firebaseProduct.unit || firebaseProduct.unitLabel || firebaseProduct.unit_name || null,
             order_index: firebaseProduct.order_index !== undefined && firebaseProduct.order_index !== null
               ? Number(firebaseProduct.order_index)
-              : 0
+              : 0,
+            portion_enabled: !!firebaseProduct.portion_enabled,
+            option_choices: normalizeOptionChoices(firebaseProduct.option_choices)
           };
+          // Firebase'de alan yoksa yereldeki ayarı kullan
+          const __lp = db.products.find(p => p.id === product.id);
+          if (__lp) {
+            if (firebaseProduct.portion_enabled === undefined && __lp.portion_enabled) product.portion_enabled = true;
+            if (firebaseProduct.option_choices === undefined && Array.isArray(__lp.option_choices)) product.option_choices = normalizeOptionChoices(__lp.option_choices);
+          }
           
           // Kategori filtresi varsa uygula
           if (!categoryId || product.category_id === Number(categoryId)) {
