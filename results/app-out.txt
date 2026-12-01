@@ -1,0 +1,68 @@
+
+Auto-updater yapılandırıldı: ErolEmirhan/DROJE-ADISYON
+Update URL: https://github.com/ErolEmirhan/DROJE-ADISYON/releases/latest/download/latest.yml
+Mevcut uygulama versiyonu: 100.0.3
+🌐 Ağ adaptörleri: Ethernet 4=10.1.0.93(18), vEthernet (nat)=172.31.240.1(2)
+Uygulama başlatıldı - Versiyon: 100.0.3
+Güncelleme kontrolü başlatılıyor...
+
+🚀 API Server başlatıldı: http://10.1.0.93:3000
+📱 Mobil cihazlardan erişim için: http://10.1.0.93:3000/mobile
+
+Güncelleme kontrolü başlatılıyor...
+Checking for update
+Güncelleme kontrol ediliyor... (Mevcut: 100.0.3)
+🔍 Güncelleme kontrol ediliyor...
+Generated new staging user ID: 330e6bd1-6dbe-5501-82da-dfd024fcf7e8
+Update for version 100.0.3 is not available (latest version: 100.0.3, downgrade is disallowed).
+Güncelleme yok - Mevcut versiyon: 100.0.3, En son sürüm: 100.0.3
+✅ En güncel versiyonu kullanıyorsunuz: 100.0.3
+📋 Güncelleme bilgisi: {
+  "tag": "v100.0.3",
+  "version": "100.0.3",
+  "files": [
+    {
+      "url": "DROJE-POS-Setup-100.0.3.exe",
+      "sha512": "hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==",
+      "size": 116859766
+    }
+  ],
+  "path": "DROJE-POS-Setup-100.0.3.exe",
+  "sha512": "hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==",
+  "releaseNotes": "Ürün Yönetimi: ürün bazlı porsiyon seçimi (0,5/1/1,5/2) ve serbest seçenekler (Soğanlı/Soğansız vb.) — kasa ve mobil personel",
+  "releaseDate": "2026-12-01T12:03:14.841Z",
+  "releaseName": "100.0.3"
+}
+📤 1 pencere bulundu, güncelleme yok bildirimi gönderiliyor...
+✅ Pencere 1'e güncelleme yok bildirimi gönderildi
+Güncelleme kontrolü tamamlandı. Result: {"isUpdateAvailable":false,"versionInfo":{"tag":"v100.0.3","version":"100.0.3","files":[{"url":"DROJE-POS-Setup-100.0.3.exe","sha512":"hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==","size":116859766}],"path":"DROJE-POS-Setup-100.0.3.exe","sha512":"hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==","releaseNotes":"Ürün Yönetimi: ürün bazlı porsiyon seçimi (0,5/1/1,5/2) ve serbest seçenekler (Soğanlı/Soğansız vb.) — kasa ve mobil personel","releaseDate":"2026-12-01T12:03:14.841Z","releaseName":"100.0.3"},"updateInfo":{"tag":"v100.0.3","version":"100.0.3","files":[{"url":"DROJE-POS-Setup-100.0.3.exe","sha512":"hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==","size":116859766}],"path":"DROJE-POS-Setup-100.0.3.exe","sha512":"hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==","releaseNotes":"Ürün Yönetimi: ürün bazlı porsiyon seçimi (0,5/1/1,5/2) ve serbest seçenekler (Soğanlı/Soğansız vb.) — kasa ve mobil personel","releaseDate":"2026-12-01T12:03:14.841Z","releaseName":"100.0.3"}}
+Güncelleme kontrolü yapılıyor...
+Checking for update
+Güncelleme kontrol ediliyor... (Mevcut: 100.0.3)
+🔍 Güncelleme kontrol ediliyor...
+Update for version 100.0.3 is not available (latest version: 100.0.3, downgrade is disallowed).
+Güncelleme yok - Mevcut versiyon: 100.0.3, En son sürüm: 100.0.3
+✅ En güncel versiyonu kullanıyorsunuz: 100.0.3
+📋 Güncelleme bilgisi: {
+  "tag": "v100.0.3",
+  "version": "100.0.3",
+  "files": [
+    {
+      "url": "DROJE-POS-Setup-100.0.3.exe",
+      "sha512": "hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==",
+      "size": 116859766
+    }
+  ],
+  "path": "DROJE-POS-Setup-100.0.3.exe",
+  "sha512": "hviShcQEPtGurMZ+1soepQhXb8avVx8wyHBayNZdZ3S/9Gk+kzykaNvP0GjHa5u9GW3Y0RMgktwZhwuylaQMBg==",
+  "releaseNotes": "Ürün Yönetimi: ürün bazlı porsiyon seçimi (0,5/1/1,5/2) ve serbest seçenekler (Soğanlı/Soğansız vb.) — kasa ve mobil personel",
+  "releaseDate": "2026-12-01T12:03:14.841Z",
+  "releaseName": "100.0.3"
+}
+📤 1 pencere bulundu, güncelleme yok bildirimi gönderiliyor...
+✅ Pencere 1'e güncelleme yok bildirimi gönderildi
+🔐 Mobil personel giriş denemesi: BAŞARILI Test (kayıtlı personel: 2)
+🔐 Mobil personel giriş denemesi: BAŞARILI Bosluk (kayıtlı personel: 2)
+🔐 Mobil personel giriş denemesi: BAŞARILI Test (kayıtlı personel: 2)
+🔐 Mobil personel giriş denemesi: BAŞARISIZ (kayıtlı personel: 2)
+🔐 Mobil personel giriş denemesi: BAŞARILI Test (kayıtlı personel: 2)
