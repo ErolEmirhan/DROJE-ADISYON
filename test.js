@@ -19,6 +19,9 @@ let fail=false;const check=(c,m)=>{log((c?'PASS ':'FAIL ')+m); if(!c) fail=true;
     check(r.ok&&html.includes('pinSection'),`${url}/mobile sayfasi geliyor (status ${r.status})`);
     if(html){const api=(html.match(/const API_URL = '([^']+)'/)||[])[1];check(api===url+'/api',`API_URL telefonun girdigi adres: ${api}`);}
   }
+  const pr=await fetch(base+'/api/products').then(r=>r.json()).catch(()=>[]);
+  const p1=(pr||[]).find(x=>x.id===1)||{};
+  check(p1.portion_enabled===true&&JSON.stringify(p1.option_choices)==='["Soğanlı","Soğansız"]',`urun secenekleri API'de: ${JSON.stringify({pe:p1.portion_enabled,oc:p1.option_choices})}`);
   const sio=await fetch(base+'/socket.io/socket.io.min.js').catch(()=>({ok:false,status:'ERR'}));
   check(sio.ok,`socket.io istemcisi kasadan geliyor (status ${sio.status})`);
   for(const [pw,exp] of [['1234',true],['5555',true],[' 1234 ',true],['9999',false],['',false]]){
